@@ -1,0 +1,629 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAWDY GED - Simulation Workflow</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f4f5f7;
+    color: #252525;
+}
+
+header {
+    background: #D3122A;
+    color: white;
+    padding: 22px 35px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    font-size: 25px;
+}
+
+header span {
+    font-size: 14px;
+}
+
+.container {
+    max-width: 950px;
+    margin: 45px auto;
+    padding: 20px;
+}
+
+.progress {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 30px;
+}
+
+.progress div {
+    height: 7px;
+    flex: 1;
+    background: #ddd;
+    border-radius: 10px;
+}
+
+.progress div.active {
+    background: #D3122A;
+}
+
+.card {
+    background: white;
+    padding: 35px;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.07);
+}
+
+.step {
+    color: #D3122A;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+h2 {
+    margin-bottom: 12px;
+    font-size: 25px;
+}
+
+.description {
+    color: #666;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.info {
+    background: #fff3f4;
+    border-left: 4px solid #D3122A;
+    padding: 15px;
+    margin: 20px 0;
+    border-radius: 5px;
+    line-height: 1.6;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 13px;
+    margin-top: 25px;
+}
+
+button {
+    border: none;
+    padding: 16px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.primary {
+    background: #D3122A;
+    color: white;
+}
+
+.primary:hover {
+    background: #B80E24;
+    transform: translateY(-2px);
+}
+
+.secondary {
+    background: #f1f1f1;
+    color: #333;
+}
+
+.secondary:hover {
+    background: #e4e4e4;
+}
+
+.success {
+    background: #16834a;
+    color: white;
+}
+
+.success:hover {
+    background: #116b3b;
+}
+
+.danger {
+    background: #D3122A;
+    color: white;
+}
+
+.danger:hover {
+    background: #B80E24;
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 30px;
+    gap: 10px;
+}
+
+.footer button {
+    padding: 12px 22px;
+}
+
+.hidden {
+    display: none;
+}
+
+.history {
+    margin-top: 25px;
+    padding: 18px;
+    background: #f8f8f8;
+    border-radius: 8px;
+}
+
+.history h3 {
+    margin-bottom: 12px;
+}
+
+.history p {
+    padding: 7px 0;
+    color: #555;
+    font-size: 14px;
+}
+
+@media(max-width:600px) {
+    header {
+        padding: 18px;
+    }
+    .card {
+        padding: 22px;
+    }
+    .container {
+        margin: 20px auto;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>MAWDY </h1>
+    <span>Workflow de l'application </span>
+</header>
+
+<div class="container">
+
+    <div class="progress" id="progress">
+        <div class="active"></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+    </div>
+
+    <div class="card">
+        <div id="content"></div>
+
+        <div class="history">
+            <h3>Historique du dossier</h3>
+            <div id="history">
+                <p>Le workflow n'a pas encore commencé.</p>
+            </div>
+        </div>
+
+        <div class="footer">
+            <button class="secondary" onclick="goBack()">← Retour</button>
+            <button class="secondary" onclick="restart()">Recommencer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentStep = "start";
+let previousDepartment = "Réception";
+let selectedDepartment = "";
+let historyList = [];
+let stack = [];
+
+const content = document.getElementById("content");
+
+function log(message) {
+    historyList.push(message);
+    updateHistory();
+}
+
+function updateHistory() {
+    document.getElementById("history").innerHTML =
+        historyList.map(item => `<p>✓ ${item}</p>`).join("");
+}
+
+function updateProgress(number) {
+    const bars = document.querySelectorAll("#progress div");
+    bars.forEach((bar, index) => {
+        bar.classList.toggle("active", index < number);
+    });
+}
+
+function show(step, html, progress = 1) {
+    if (currentStep !== step) {
+        stack.push(currentStep);
+    }
+
+    currentStep = step;
+    content.innerHTML = html;
+    updateProgress(progress);
+}
+
+function start() {
+    stack = [];
+    historyList = [];
+    selectedDepartment = "";
+    previousDepartment = "Réception";
+    updateHistory();
+
+    show("start", `
+        <div class="step">ÉTAPE 01</div>
+        <h2>Bienvenue dans MAWDY GED</h2>
+        <p class="description">
+            Découvrez le circuit de traitement d'un dossier
+            documentaire depuis sa réception jusqu'à son archivage.
+        </p>
+        <div class="info">
+            Le workflow présente les différentes étapes de transmission,
+            d'étude, de validation et d'archivage.
+        </div>
+        <button class="primary" onclick="reception()">Commencer le workflow →</button>
+    `);
+}
+
+function reception() {
+    log("Création et réception du dossier.");
+    show("reception", `
+        <div class="step">ÉTAPE 02 — RÉCEPTION</div>
+        <h2>Service Réception</h2>
+        <p class="description">
+            Le service Réception crée le dossier et prépare sa transmission.
+        </p>
+        <div class="info">
+            <strong>Actions :</strong><br>
+            • Création du dossier<br>
+            • Saisie des informations de la facture<br>
+            • Ajout du document principal et de la signature
+        </div>
+        <h3>Choisir le service destinataire :</h3>
+        <div class="buttons">
+            ${button("Juridique", "chooseReception('Juridique')")}
+            ${button("Services généraux", "chooseReception('Services généraux')")}
+            ${button("Opérations", "chooseReception('Opérations')")}
+            ${button("Remorquage", "chooseReception('Remorquage')")}
+        </div>
+    `, 1);
+}
+
+function button(label, action, type = "primary") {
+    return `<button class="${type}" onclick="${action}">${label}</button>`;
+}
+
+function chooseReception(department) {
+    selectedDepartment = department;
+    previousDepartment = "Réception";
+
+    log("Dossier transmis de Réception vers " + department + ".");
+
+    if (department === "Services généraux") {
+        generalServices();
+    } else {
+        businessService(department);
+    }
+}
+
+function generalServices() {
+    show("generalServices", `
+        <div class="step">ÉTAPE 03 — SERVICES GÉNÉRAUX</div>
+        <h2>Service Services généraux</h2>
+        <p class="description">
+            Le service reçoit le dossier transmis par la Réception.
+        </p>
+
+        <div class="info">
+            <strong>Traitement du dossier :</strong><br>
+            Consultation du dossier et ajout éventuel des documents
+            complémentaires nécessaires.
+        </div>
+
+        <h3>Actions disponibles :</h3>
+        <div class="buttons">
+            ${button("Ajouter les documents", "documentsAdded()", "secondary")}
+            ${button("Choisir le service destinataire", "generalOrientation()")}
+        </div>
+    `, 2);
+}
+
+function documentsAdded() {
+    log("Documents complémentaires ajoutés par Services généraux.");
+    show("documentsAdded", `
+        <div class="step">SERVICES GÉNÉRAUX</div>
+        <h2>Documents ajoutés</h2>
+        <div class="info">
+            <strong>Action effectuée :</strong><br>
+            Les documents complémentaires ont été ajoutés au dossier.
+        </div>
+        <p class="description">
+            Vous pouvez maintenant choisir le service destinataire.
+        </p>
+        <button class="primary" onclick="generalOrientation()">
+            Continuer →
+        </button>
+    `, 2);
+}
+
+function generalOrientation() {
+    show("generalOrientation", `
+        <div class="step">ÉTAPE 04 — ORIENTATION</div>
+        <h2>Choix du service destinataire</h2>
+        <p class="description">
+            Les Services généraux sélectionnent le prochain service
+            chargé du traitement du dossier.
+        </p>
+
+        <div class="buttons">
+            ${button("IT", "chooseGeneral('IT')")}
+            ${button("Finance", "chooseGeneral('Finance')")}
+            ${button("RH", "chooseGeneral('RH')")}
+            ${button("Commercial", "chooseGeneral('Commercial')")}
+            ${button("Direction Générale", "chooseGeneral('Direction Générale')")}
+            ${button("Services généraux", "chooseGeneral('Services généraux')")}
+            ${button("Opérations", "chooseGeneral('Opérations')")}
+        </div>
+    `, 3);
+}
+
+function chooseGeneral(department) {
+    previousDepartment = "Services généraux";
+    selectedDepartment = department;
+
+    log("Dossier transmis de Services généraux vers " + department + ".");
+
+    if (department === "Finance") {
+        financeController();
+    } else if (department === "Services généraux") {
+        generalServices();
+    } else {
+        businessService(department);
+    }
+}
+
+function businessService(department) {
+    selectedDepartment = department;
+
+    show("businessService", `
+        <div class="step">ÉTAPE 05 — TRAITEMENT</div>
+        <h2>Service ${department}</h2>
+        <p class="description">
+            Le dossier est disponible pour les agents du service ${department}.
+        </p>
+
+        <div class="info">
+            <strong>Actions disponibles :</strong><br>
+            • Prise en charge du dossier<br>
+            • Consultation et étude<br>
+            • Validation ou rejet
+        </div>
+
+        <h3>Décision du service :</h3>
+        <div class="buttons">
+            ${button("Valider le dossier", "validateBusiness()", "success")}
+            ${button("Rejeter le dossier", "rejection('business')", "danger")}
+        </div>
+    `, 4);
+}
+
+function validateBusiness() {
+    log("Dossier validé par le service " + selectedDepartment + ".");
+    log("Transmission automatique vers Finance.");
+
+    previousDepartment = selectedDepartment;
+    financeController();
+}
+
+function rejection(type) {
+    if (type === "business") {
+        log("Dossier rejeté par " + selectedDepartment + ".");
+        log("Retour du dossier vers " + previousDepartment + ".");
+        show("rejected", `
+            <div class="step">REJET DU DOSSIER</div>
+            <h2>Dossier rejeté</h2>
+            <div class="info">
+                Le dossier est retourné au service précédent :
+                <strong>${previousDepartment}</strong>.
+                Une justification du rejet est requise.
+            </div>
+            <button class="primary" onclick="returnPrevious()">
+                Retour au service précédent →
+            </button>
+        `, 4);
+    }
+
+    if (type === "controller") {
+        log("Dossier rejeté par Finance Controller.");
+        log("Retour du dossier vers " + previousDepartment + ".");
+
+        show("rejected", `
+            <div class="step">REJET FINANCE</div>
+            <h2>Dossier rejeté</h2>
+            <div class="info">
+                Le dossier retourne au service précédent :
+                <strong>${previousDepartment}</strong>.
+                Une justification est requise.
+            </div>
+            <button class="primary" onclick="returnPrevious()">
+                Retour au service précédent →
+            </button>
+        `, 4);
+    }
+
+    if (type === "payment") {
+        log("Dossier rejeté par le Responsable paiement.");
+        log("Retour du dossier vers Finance Controller.");
+
+        show("rejectedPayment", `
+            <div class="step">REJET FINANCE</div>
+            <h2>Dossier retourné</h2>
+            <div class="info">
+                Le dossier retourne au Finance Controller
+                pour une nouvelle vérification.
+            </div>
+            <button class="primary" onclick="financeController()">
+                Retour au Finance Controller →
+            </button>
+        `, 5);
+    }
+}
+
+function returnPrevious() {
+    if (previousDepartment === "Services généraux") {
+        generalServices();
+    } else if (previousDepartment === "Réception") {
+        reception();
+    } else {
+        businessService(previousDepartment);
+    }
+}
+
+function financeController() {
+    show("financeController", `
+        <div class="step">ÉTAPE 06 — FINANCE CONTROLLER</div>
+        <h2>Finance Controller</h2>
+        <p class="description">
+            Le Finance Controller reçoit les dossiers transmis à Finance.
+        </p>
+
+        <div class="info">
+            <strong>Actions disponibles :</strong><br>
+            • Vérification du dossier<br>
+            • Validation avec signature<br>
+            • Rejet avec justification
+        </div>
+
+        <div class="buttons">
+            ${button("Valider avec signature", "validateController()", "success")}
+            ${button("Rejeter le dossier", "rejection('controller')", "danger")}
+        </div>
+    `, 5);
+}
+
+function validateController() {
+    log("Dossier validé par Finance Controller avec signature.");
+    log("Dossier transmis au Responsable paiement.");
+
+    paymentOfficer();
+}
+
+function paymentOfficer() {
+    show("paymentOfficer", `
+        <div class="step">ÉTAPE 07 — RESPONSABLE PAIEMENT</div>
+        <h2>Finance — Responsable paiement</h2>
+        <p class="description">
+            Le Responsable paiement traite les dossiers validés
+            par le Finance Controller.
+        </p>
+
+        <div class="info">
+            <strong>Actions disponibles :</strong><br>
+            • Vérification finale<br>
+            • Validation avec signature<br>
+            • Rejet vers Finance Controller<br>
+            • Archivage après validation
+        </div>
+
+        <div class="buttons">
+            ${button("Valider avec signature", "finalValidation()", "success")}
+            ${button("Rejeter vers Controller", "rejection('payment')", "danger")}
+        </div>
+    `, 5);
+}
+
+function finalValidation() {
+    log("Validation finale effectuée par le Responsable paiement.");
+    show("finalValidation", `
+        <div class="step">VALIDATION FINALE</div>
+        <h2>Dossier validé</h2>
+        <div class="info">
+            Le dossier est validé par le Responsable paiement.
+            Il est maintenant prêt pour l'archivage.
+        </div>
+        <button class="primary" onclick="archive()">
+            Procéder à l'archivage →
+        </button>
+    `, 6);
+}
+
+function archive() {
+    log("Dossier archivé définitivement.");
+
+    show("archive", `
+        <div class="step">ÉTAPE 08 — ARCHIVAGE</div>
+        <h2>Dossier archivé avec succès</h2>
+        <div class="info">
+            Le dossier est maintenant archivé.
+            Il ne peut plus être modifié.
+        </div>
+        <button class="success" onclick="finish()">
+            Terminer le workflow ✓
+        </button>
+    `, 6);
+}
+
+function finish() {
+    show("finish", `
+        <div class="step">WORKFLOW TERMINÉ</div>
+        <h2>Traitement terminé !</h2>
+        <p class="description">
+            Le dossier a suivi toutes les étapes nécessaires
+            et a été archivé avec succès.
+        </p>
+        <div class="info">
+            <strong>Statut final : ARCHIVÉ</strong><br>
+            Le workflow documentaire MAWDY est terminé.
+        </div>
+        <button class="primary" onclick="restart()">
+            Recommencer la simulation
+        </button>
+    `, 6);
+}
+
+function goBack() {
+    if (stack.length === 0) return;
+
+    const previous = stack.pop();
+
+    if (previous === "start") start();
+    else if (previous === "reception") reception();
+    else if (previous === "generalServices") generalServices();
+    else if (previous === "generalOrientation") generalOrientation();
+    else if (previous === "businessService") businessService(selectedDepartment);
+    else if (previous === "financeController") financeController();
+    else if (previous === "paymentOfficer") paymentOfficer();
+}
+
+function restart() {
+    currentStep = "start";
+    stack = [];
+    start();
+}
+
+start();
+</script>
+
+</body>
+</html>
